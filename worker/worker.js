@@ -40,12 +40,13 @@ async function notify(env, origin, r) {
   const mk = async (act, h) => `${origin}/api/a/${r.id}?act=${act}&h=${h}&s=${await sig(env, r.id + act + h)}`;
   const actions = [`http, Aprobar 7d, ${await mk('approve', 168)}, method=GET, clear=true`, `http, Rechazar, ${await mk('deny', 0)}, method=GET, clear=true`].join('; ');
   try {
-    await fetch('https://ntfy.sh/' + env.NTFY_TOPIC, {
+    const res = await fetch('https://ntfy.sh/' + env.NTFY_TOPIC, {
       method: 'POST',
       headers: { Title: 'Solicitud de acceso - Altos de Buena Vista', Priority: 'high', Tags: 'key', Actions: actions },
       body: `${r.name}\nTel: ${r.phone}`
     });
-  } catch (e) {}
+    if (!res.ok) console.log('ntfy rechazó el aviso', res.status);
+  } catch (e) { console.log('ntfy no respondió', String(e)); }
 }
 
 export default {
@@ -59,9 +60,13 @@ export default {
       if (p === '/api/request' && req.method === 'POST') {
         const b = await req.json().catch(() => ({})), name = clean(b.name, 80), phone = clean(b.phone, 30);
         if (!name || !phone) return out({ error: 'datos' }, 400);
-        const ip = req.headers.get('CF-Connecting-IP') || 'x', rk = 'rl:' + ip;
-        const n = +(await env.ACCESS.get(rk) || 0); if (n >= 5) return out({ error: 'limite' }, 429);
+        // Frenos contra abuso. Muchas personas comparten una misma IP (datos móviles), por eso el límite por IP es amplio
+        // y el límite fino es por teléfono.
+        const ip = req.headers.get('CF-Connecting-IP') || 'x', rk = 'rl:' + ip, pk = 'rp:' + phone.replace(/\D/g, '');
+        const n = +(await env.ACCESS.get(rk) || 0), m = +(await env.ACCESS.get(pk) || 0);
+        if (n >= 60 || m >= 4) return out({ error: 'limite' }, 429);
         await env.ACCESS.put(rk, String(n + 1), { expirationTtl: 3600 });
+        await env.ACCESS.put(pk, String(m + 1), { expirationTtl: 3600 });
         const r = { id: rid(8), secret: rid(16), name, phone, status: 'pending', created: Date.now(), token: null, expires: 0 };
         await putReq(env, r); await notify(env, url.origin, r);
         return out({ id: r.id, secret: r.secret });
