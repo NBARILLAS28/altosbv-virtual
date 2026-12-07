@@ -30,7 +30,7 @@ const API=(window.CEI_CONFIG.apiUrl||'').replace(/\/$/,''),$=i=>document.getElem
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 async function api(p,o={}){const r=await fetch(API+p,{...o,headers:{'Content-Type':'application/json','Authorization':'Bearer '+PW}});if(r.status===401)throw new Error('401');if(!r.ok)throw new Error(r.status);return r.json()}
 const fd=t=>new Date(t).toLocaleString('es-GT',{dateStyle:'short',timeStyle:'short'});
-async function login(){if(!API){$('lmsg').textContent='Falta configurar apiUrl en config.js (ver README).';return}PW=$('pw').value||PW;try{await api('/api/admin/requests');sessionStorage.setItem('cei_admin',PW);$('login').hidden=true;$('app').hidden=false;refresh();setInterval(refresh,8000);lots()}catch(e){$('lmsg').textContent='Contraseña incorrecta o servidor sin respuesta.'}}
+async function login(){if(!API){$('lmsg').textContent='Falta configurar apiUrl en config.js (ver README).';return}PW=$('pw').value||PW;try{await api('/api/admin/requests');sessionStorage.setItem('cei_admin',PW);$('login').hidden=true;$('app').hidden=false;refresh();setInterval(()=>{if(!document.hidden)refresh()},30000);lots()}catch(e){$('lmsg').textContent='Contraseña incorrecta o servidor sin respuesta.'}}
 $('go').onclick=login;$('pw').addEventListener('keydown',e=>{if(e.key==='Enter')login()});$('out').onclick=()=>{sessionStorage.removeItem('cei_admin');location.reload()};
 if(PW)login();
 ['t1','t2','t3'].forEach((t,i)=>$(t).onclick=()=>{['t1','t2','t3'].forEach((x,j)=>{$(x).classList.toggle('on',i===j);$('p'+(j+1)).hidden=i!==j})});
