@@ -113,11 +113,11 @@ dt{color:var(--mute)} dd{margin:0;text-align:right;font-variant-numeric:tabular-
     <div class="ov top"><div class="seg" role="group" aria-label="Modo"><button id="mOrb" aria-pressed="true">Orbitar</button><button id="mWalk" aria-pressed="false">Recorrer</button></div><button class="chip" id="mTour" aria-pressed="false">Recorrido</button><button class="chip" id="mReset">Inicio</button></div>
     <div class="hint" id="hint"></div>
     <div id="joy" hidden><i></i></div>
-    <div class="ov bot"><div class="lux"><label for="hora">Luz</label><input id="hora" type="range" min="6.5" max="17.5" step="0.1" value="11"><output id="horaT">11:00</output></div><div class="ov" style="position:static"><button class="chip" id="tNum" aria-pressed="true">Números</button><button class="chip" id="tCasa" aria-pressed="false">Casa ilustrativa</button></div></div>
+    <div class="ov bot"><div class="lux"><label for="hora">Luz</label><input id="hora" type="range" min="6.5" max="17.5" step="0.1" value="11"><output id="horaT">11:00</output></div><div class="ov" style="position:static"><button class="chip" id="tNum" aria-pressed="true">Números</button></div></div>
   </div>
   <aside class="side" id="side" aria-live="polite"></aside>
 </div>
-<p class="note">Medidas, tipos, perímetro y niveles tomados del plano oficial (Planta de conjunto, fecha 27/10/2026, 17,793.27 m²). El terreno sigue las cotas de nivel de la calle (de +96 m a +40 m) y cada lote queda a su cota. Árboles, luminarias, la casa ilustrativa y las texturas son representaciones, no parte del diseño. La disponibilidad y los precios los actualiza CEI Corporation.</p>
+<p class="note">Medidas, tipos, perímetro y niveles tomados del plano oficial (Planta de conjunto, fecha 27/10/2026, 17,793.27 m²). El terreno sigue las cotas de nivel de la calle (de +96 m a +40 m) y cada lote queda a su cota. Árboles, luminarias, las texturas son representaciones, no parte del diseño. La disponibilidad y los precios los actualiza CEI Corporation.</p>
 </div>
 
 <script src="vendor/three.min.js"></script>
@@ -220,14 +220,18 @@ function init(){
      if(isRoad(x0-3,ym))R(x0-cw,y0,cw,y1-y0);if(isRoad(x1+3,ym))R(x1,y0,cw,y1-y0);
      if(isRoad(xm,y0-3))R(x0,y0-cw,x1-x0,cw);if(isRoad(xm,y1+3))R(x0,y1,x1-x0,cw)})}
   const maskTex=new THREE.CanvasTexture(mk);maskTex.anisotropy=4;
+  // máscara suave del perímetro: fuera del predio el pasto es el mismo del terreno exterior (sin rectángulos)
+  const pk=document.createElement('canvas');pk.width=(TX1-TX0)*1.5;pk.height=(TY1-TY0)*1.5;{const pg2=pk.getContext('2d');pg2.fillStyle='#000';pg2.fillRect(0,0,pk.width,pk.height);pg2.filter='blur(7px)';pg2.fillStyle='#fff';
+    pg2.beginPath();D.per.forEach((p,i)=>{const x=(p[0]-TX0)*1.5,y=(p[1]-TY0)*1.5;i?pg2.lineTo(x,y):pg2.moveTo(x,y)});pg2.closePath();pg2.fill()}
+  const perTex=new THREE.CanvasTexture(pk);
   // terreno
   const SX=150,SY=300,geo=new THREE.PlaneGeometry(1,1,SX,SY),pos=geo.attributes.position,uv=geo.attributes.uv;
   for(let j=0;j<=SY;j++)for(let i=0;i<=SX;i++){const k=j*(SX+1)+i,x=TX0+(TX1-TX0)*i/SX,y=TY0+(TY1-TY0)*j/SY;pos.setXYZ(k,X(x),elev(y)-BASE,Z(y));uv.setXY(k,i/SX,1-j/SY)}
   geo.computeVertexNormals();
   const tmat=new THREE.MeshStandardMaterial({map:tex,roughness:.95,metalness:0});
-  tmat.onBeforeCompile=sh=>{sh.uniforms.maskMap={value:maskTex};sh.uniforms.paverMap={value:paverTex};sh.uniforms.grassMap={value:grassTex};
+  tmat.onBeforeCompile=sh=>{sh.uniforms.maskMap={value:maskTex};sh.uniforms.perMap={value:perTex};sh.uniforms.paverMap={value:paverTex};sh.uniforms.grassMap={value:grassTex};
     sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vW;').replace('#include <begin_vertex>','#include <begin_vertex>\nvW=(modelMatrix*vec4(transformed,1.0)).xyz;');
-    sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vW;uniform sampler2D maskMap;uniform sampler2D paverMap;uniform sampler2D grassMap;')
+    sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vW;uniform sampler2D maskMap;uniform sampler2D perMap;uniform sampler2D paverMap;uniform sampler2D grassMap;')
     .replace('#include <map_fragment>',`#include <map_fragment>
     vec3 mk=texture2D(maskMap,vUv).rgb;
     float macro=.5+.5*sin(vW.x*.045+sin(vW.z*.031)*2.)*sin(vW.z*.037+vW.x*.011);
@@ -240,10 +244,13 @@ function init(){
     col=mix(col,grass,clamp(mk.g,0.,1.)*.92);
     col=mix(col,road,clamp(mk.r,0.,1.));
     col=mix(col,vec3(.86,.5,.01),clamp(mk.b*1.5,0.,1.));
+    vec3 og=pow(texture2D(grassMap,vW.xz/6.).rgb,vec3(2.2))*vec3(.871,.922,.644);
+    col=mix(og,col,smoothstep(.15,.85,texture2D(perMap,vUv).r));
     diffuseColor.rgb=col;`)};
   const terrain=new THREE.Mesh(geo,tmat);terrain.receiveShadow=true;scene.add(terrain);
   // terreno exterior (lomas con pasto) para que no se vea el vacío
-  const outY=(xm,zm)=>{const y=zm/K+CY,yy=Math.max(TY0,Math.min(TY1,y)),dx=Math.max(0,Math.abs(xm)-170);return elev(yy)-BASE-.5+Math.pow(dx/700,1.6)*90*(.6+.4*Math.sin(xm*.01+zm*.013))};
+  const sm=(a,b,x)=>{const t=Math.max(0,Math.min(1,(x-a)/(b-a)));return t*t*(3-2*t)},linH=yy=>elev(TY0)+(elev(TY1)-elev(TY0))*(yy-TY0)/(TY1-TY0);
+  const outY=(xm,zm)=>{const y=zm/K+CY,yy=Math.max(TY0,Math.min(TY1,y)),dx=Math.max(0,Math.abs(xm)-170),wf=sm(75,260,Math.abs(xm));return elev(yy)*(1-wf)+linH(yy)*wf-BASE-.5+Math.pow(dx/700,1.6)*90*(.6+.4*Math.sin(xm*.01+zm*.013))};
   {const og=new THREE.PlaneGeometry(2600,2600,100,100);og.rotateX(-Math.PI/2);const op=og.attributes.position,ou=og.attributes.uv;
    for(let i=0;i<op.count;i++){op.setY(i,outY(op.getX(i),op.getZ(i)));ou.setXY(i,ou.getX(i)*433,ou.getY(i)*433)}og.computeVertexNormals();
    const gS=grassTex.clone();gS.needsUpdate=true;gS.encoding=THREE.sRGBEncoding;
@@ -261,11 +268,19 @@ function init(){
   const earth=new THREE.Color(0xb9a47c);
   LOTS.forEach(l=>{
     const x0=l.p[0][0]+.5,x1=l.p[1][0]-.5,y0=l.p[0][1]+.5,y1=l.p[2][1]-.5,w=(x1-x0)*K,d=(y1-y0)*K,H=3;
-    const top=new THREE.MeshStandardMaterial({color:0xffffff,roughness:.9}),side=new THREE.MeshStandardMaterial({color:0x6a5a3e,roughness:1});
+    const gS2=grassTex.clone();gS2.needsUpdate=true;gS2.encoding=THREE.sRGBEncoding;gS2.repeat.set(Math.max(1,(w+d)/6),.5);
+    const gT=grassTex.clone();gT.needsUpdate=true;gT.encoding=THREE.sRGBEncoding;gT.repeat.set(Math.max(1,w/3.2),Math.max(1,d/3.2));
+    const top=new THREE.MeshStandardMaterial({map:gT,color:0xffffff,roughness:1,emissive:0x000000}),side=new THREE.MeshStandardMaterial({map:gS2,color:0xa9bf86,roughness:1});
     const m=new THREE.Mesh(new THREE.BoxGeometry(w,H,d),[side,side,top,side,side,side]);
     m.position.set(X((x0+x1)/2),l.c-BASE-H/2+.25,Z((y0+y1)/2));m.castShadow=true;m.receiveShadow=true;m.userData.n=l.n;
     m.add(new THREE.LineSegments(new THREE.EdgesGeometry(m.geometry),edgeMat));
-    scene.add(m);lotMeshes.push(m);l.mesh=m;l.top=top;l.side=side;l.cx=X((x0+x1)/2);l.cz=Z((y0+y1)/2);l.ty=l.c-BASE+.25;l.w3=w;l.d3=d;
+    scene.add(m);lotMeshes.push(m);l.mesh=m;
+    {const ty0=l.c-BASE+.25,ovm=new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.4,depthWrite:false}),ov=new THREE.Mesh(new THREE.PlaneGeometry(w-.3,d-.3),ovm);
+     ov.rotation.x=-Math.PI/2;ov.position.set(X((x0+x1)/2),ty0+.04,Z((y0+y1)/2));ov.renderOrder=1;scene.add(ov);
+     const bdm=new THREE.MeshBasicMaterial({color:0xffffff,transparent:true}),fr=new THREE.Group(),bw=.32,ST=(a,b,c,x,z)=>{const e=new THREE.Mesh(new THREE.BoxGeometry(a,b,c),bdm);e.position.set(x,0,z);fr.add(e)};
+     ST(w,.1,bw,0,d/2-bw/2);ST(w,.1,bw,0,-d/2+bw/2);ST(bw,.1,d-2*bw,w/2-bw/2,0);ST(bw,.1,d-2*bw,-w/2+bw/2,0);
+     fr.position.set(X((x0+x1)/2),ty0+.07,Z((y0+y1)/2));scene.add(fr);l.ov=ovm;l.bd=bdm;
+     [[-1,-1],[1,-1],[-1,1],[1,1]].forEach(c=>{const mj=new THREE.Mesh(new THREE.CylinderGeometry(.11,.13,.5,8),new THREE.MeshStandardMaterial({color:0xe9e5da,roughness:.8}));mj.position.set(X((x0+x1)/2)+c[0]*(w/2-.35),ty0+.25,Z((y0+y1)/2)+c[1]*(d/2-.35));mj.castShadow=true;scene.add(mj)})}l.top=top;l.side=side;l.cx=X((x0+x1)/2);l.cz=Z((y0+y1)/2);l.ty=l.c-BASE+.25;l.w3=w;l.d3=d;
     const c2=document.createElement('canvas');c2.width=128;c2.height=64;const q=c2.getContext('2d');
     l.draw=()=>{q.clearRect(0,0,128,64);const hx='#'+SCOL[l.estado].toString(16).padStart(6,'0');q.fillStyle=hx;q.globalAlpha=.92;q.beginPath();q.roundRect?q.roundRect(14,8,100,48,14):q.rect(14,8,100,48);q.fill();q.globalAlpha=1;q.lineWidth=3;q.strokeStyle='rgba(255,255,255,.9)';q.stroke();q.font='700 34px Inter,Arial';q.textAlign='center';q.textBaseline='middle';q.lineWidth=5;q.strokeStyle='rgba(0,0,0,.45)';q.strokeText(String(l.n),64,34);q.fillStyle='#fff';q.fillText(String(l.n),64,34)};
     l.draw();l.tex=new THREE.CanvasTexture(c2);
@@ -340,13 +355,7 @@ function init(){
    const lp=D.per.map(p=>new THREE.Vector3(X(p[0]),elev(p[1])-BASE+1.1,Z(p[1])));lp.push(lp[0].clone());scene.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(lp),new THREE.LineBasicMaterial({color:0xefe9d8})))}
   // pilar de selección
   const beam=new THREE.Mesh(new THREE.CylinderGeometry(.5,.5,40,12,1,true),new THREE.MeshBasicMaterial({color:0xd6b25a,transparent:true,opacity:.55,side:THREE.DoubleSide,depthWrite:false}));beam.visible=false;scene.add(beam);
-  // casa ilustrativa
-  const house=new THREE.Group();{const wm=new THREE.MeshStandardMaterial({color:0xf2efe8,roughness:.8}),dk=new THREE.MeshStandardMaterial({color:0x3b3f45,roughness:.6}),gl=new THREE.MeshStandardMaterial({color:0x7fa6c4,roughness:.15,metalness:.4}),wd=new THREE.MeshStandardMaterial({color:0x8a5a34,roughness:.7});
-   const bx=(w,h,d,m,x,y,z)=>{const e=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);e.position.set(x,y,z);e.castShadow=e.receiveShadow=true;house.add(e);return e};
-   bx(9,3,5.5,wm,0,1.5,0);bx(9.6,.3,6.1,dk,0,3.15,0);bx(4,2.6,3,wm,-1.5,4.45,-1);bx(4.6,.3,3.6,dk,-1.5,5.9,-1);
-   bx(.1,1.3,3.2,gl,4.52,1.6,-.2);bx(.1,2.1,1,wd,4.52,1.05,2);bx(.1,1.1,2,gl,2.7,4.4,-1).rotation.y=0;bx(2.6,2.4,.1,gl,-1.5,1.6,2.78)}
-  house.visible=false;scene.add(house);
-  T={scene,cam,ren,ctl,sun,hemi,sky,skyU,terrain,ridges,lotMeshes,sprites,beam,house,home,mode:'orbit',tour:false};
+  T={scene,cam,ren,ctl,sun,hemi,sky,skyU,terrain,ridges,lotMeshes,sprites,beam,home,mode:'orbit',tour:false};
   resize();setHora(11);paintLots();$('load').hidden=true;
   // selección por toque: un toque elige el lote y la cámara vuela; doble toque camina hasta ese punto
   let dn=null,lastTap=0,lastXY=[0,0];
@@ -373,15 +382,14 @@ function setHora(h){if(!T)return;const a=(h-6)/12*Math.PI,el=Math.sin(a),s=Math.
   const hh=Math.floor(h),mm=Math.round((h-hh)*60);$('horaT').textContent=hh+':'+String(mm).padStart(2,'0')}
 $('hora').addEventListener('input',e=>setHora(+e.target.value));
 // ---------- estados
-function paintLots(){if(!T)return;LOTS.forEach(l=>{const c=new THREE.Color(SCOL[l.estado]).convertSRGBToLinear();l.top.color.copy(c);if(l._e!==l.estado){l._e=l.estado;l.draw();l.tex.needsUpdate=true}const v=vis(l),sel=l.n===st.sel;l.top.transparent=!v;l.top.opacity=v?1:.22;l.side.transparent=!v;l.side.opacity=v?1:.22;
-  l.top.emissive=new THREE.Color(sel?0xd6b25a:SCOL[l.estado]).convertSRGBToLinear();l.top.emissiveIntensity=sel?.55:.28;l.sp.visible=numsOn&&v;l.mesh.scale.y=1});
-  const l=byN[st.sel];if(l){T.beam.visible=true;T.beam.position.set(l.cx,l.ty+20,l.cz)}else T.beam.visible=false;placeHouse()}
-let numsOn=true,houseOn=false;
+function paintLots(){if(!T)return;LOTS.forEach(l=>{const sel=l.n===st.sel,c=new THREE.Color(sel?0xd6b25a:SCOL[l.estado]).convertSRGBToLinear();
+  if(l._e!==l.estado){l._e=l.estado;l.draw();l.tex.needsUpdate=true}const v=vis(l);
+  l.bd.color.copy(c);l.bd.opacity=v?1:.2;l.ov.color.copy(new THREE.Color(SCOL[l.estado]).convertSRGBToLinear());l.ov.opacity=v?(sel?.6:l.estado==='disponible'?.3:.68):.05;
+  l.top.transparent=!v;l.top.opacity=v?1:.3;l.side.transparent=!v;l.side.opacity=v?1:.3;
+  l.top.emissive=new THREE.Color(sel?0xd6b25a:0x000000).convertSRGBToLinear();l.top.emissiveIntensity=sel?.35:0;l.sp.visible=numsOn&&v;l.mesh.scale.y=1});
+  const l=byN[st.sel];if(l){T.beam.visible=true;T.beam.position.set(l.cx,l.ty+20,l.cz)}else T.beam.visible=false}
+let numsOn=true;
 $('tNum').onclick=e=>{numsOn=!numsOn;e.currentTarget.setAttribute('aria-pressed',numsOn);paintLots()};
-$('tCasa').onclick=e=>{houseOn=!houseOn;e.currentTarget.setAttribute('aria-pressed',houseOn);placeHouse()};
-function placeHouse(){if(!T)return;const l=byN[st.sel];T.house.visible=houseOn&&!!l&&l.t!=='C'&&l.t!=='D';if(!T.house.visible)return;
-  const n=l.n,face=(n<=15||(n>=28&&n<=35)||(n>=43&&n<=45))?-1:1;T.house.position.set(l.cx,l.ty,l.cz);T.house.rotation.y=face<0?Math.PI:0;
-  const s=Math.min(1,(l.w3-1)/5.6,(l.d3-1)/9.2);T.house.scale.set(s,s,s)}
 // ---------- modos y cámara
 const walk={x:0,z:0,yaw:0,pitch:0,keys:{},jx:0,jz:0,vx:0,vz:0,bob:0,go:null};let saved=null,tourT=0,tourCurve=null,fly=null,tourBlend=1,tour0=null,lookS=null;
 const ease=t=>t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2;

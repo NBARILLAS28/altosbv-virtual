@@ -3,7 +3,7 @@
 Tour virtual 3D de **Altos de Buena Vista** (CEI Corporation, Chimaltenango). Es una app web instalable (PWA) para celular y laptop, con acceso privado por aprobación del administrador.
 
 ## Qué incluye
-- **Tour 3D** con terreno según las cotas del plano oficial (+96 a +40 m), 56 lotes clicables, modos Orbitar, Recorrer (WASD o joystick) y Recorrido automático, control de luz por hora, números de lote y casa ilustrativa.
+- **Tour 3D** con terreno según las cotas del plano oficial (+96 a +40 m), 56 lotes clicables, modos Orbitar, Recorrer (WASD o joystick) y Recorrido automático, control de luz por hora y números de lote.
 - **Ficha de lote**: tipo, medidas, área (m² y varas²), nivel, estado, precio y botón de WhatsApp.
 - **Control de acceso**: el cliente ve el logo de CEI y el botón *Solicitar acceso*. El administrador recibe un aviso en su teléfono y aprueba o rechaza (con duración: 24 h, 7 días, 30 días o sin límite).
 - **Panel de administrador** (`admin.html`): solicitudes, accesos activos con opción de revocar, y edición de estado y precio de cada lote.
