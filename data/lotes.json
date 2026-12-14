@@ -1,1 +1,53 @@
-{}
+{
+ "L-1": {
+  "estado": "vendido"
+ },
+ "L-2": {
+  "estado": "vendido"
+ },
+ "L-3": {
+  "estado": "vendido"
+ },
+ "L-4": {
+  "estado": "vendido"
+ },
+ "L-7": {
+  "estado": "vendido"
+ },
+ "L-8": {
+  "estado": "vendido"
+ },
+ "L-9": {
+  "estado": "vendido"
+ },
+ "L-10": {
+  "estado": "vendido"
+ },
+ "L-20": {
+  "estado": "vendido"
+ },
+ "L-21": {
+  "estado": "vendido"
+ },
+ "L-22": {
+  "estado": "vendido"
+ },
+ "L-23": {
+  "estado": "vendido"
+ },
+ "L-24": {
+  "estado": "vendido"
+ },
+ "L-26": {
+  "estado": "vendido"
+ },
+ "L-34": {
+  "estado": "vendido"
+ },
+ "L-51": {
+  "estado": "vendido"
+ },
+ "L-52": {
+  "estado": "vendido"
+ }
+}
