@@ -41,4 +41,4 @@ Desde `admin.html` > pestaña **Lotes**. Con el acceso privado activo se guardan
 Con el Worker activo, los datos del tour solo se entregan con un acceso aprobado. Una persona con acceso aprobado puede compartir lo que ve (capturas), y los accesos se pueden revocar en cualquier momento.
 
 ## Origen de los datos
-Perímetro, tipos, medidas y niveles tomados del plano oficial (Planta de conjunto, 27/10/2026, 17,793.27 m²). Los árboles, luminarias, casa ilustrativa y texturas son representaciones. Los lotes L-24 a L-27 y L-32 a L-35 usan 7 × 16 m.
+Perímetro, tipos, medidas y niveles tomados del plano oficial (Planta de conjunto, 27/10/2026, 17,793.27 m²). Los árboles, luminarias y texturas son representaciones. Los lotes L-24 a L-27 y L-32 a L-35 usan 7 × 16 m.
