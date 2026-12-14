@@ -113,11 +113,11 @@ dt{color:var(--mute)} dd{margin:0;text-align:right;font-variant-numeric:tabular-
     <div class="ov top"><div class="seg" role="group" aria-label="Modo"><button id="mOrb" aria-pressed="true">Orbitar</button><button id="mWalk" aria-pressed="false">Recorrer</button></div><button class="chip" id="mTour" aria-pressed="false">Recorrido</button><button class="chip" id="mReset">Inicio</button></div>
     <div class="hint" id="hint"></div>
     <div id="joy" hidden><i></i></div>
-    <div class="ov bot"><div class="lux"><label for="hora">Luz</label><input id="hora" type="range" min="6.5" max="17.5" step="0.1" value="11"><output id="horaT">11:00</output></div><div class="ov" style="position:static"><button class="chip" id="tNum" aria-pressed="true">Números</button></div></div>
+    <div class="ov bot"><div class="lux"><label for="hora">Luz</label><input id="hora" type="range" min="6.5" max="17.5" step="0.1" value="11"><output id="horaT">11:00</output></div><div class="ov" style="position:static"><button class="chip" id="tCasas" aria-pressed="false">Casas</button><button class="chip" id="tNum" aria-pressed="true">Números</button></div></div>
   </div>
   <aside class="side" id="side" aria-live="polite"></aside>
 </div>
-<p class="note">Medidas, tipos, perímetro y niveles tomados del plano oficial (Planta de conjunto, fecha 27/10/2026, 17,793.27 m²). El terreno sigue las cotas de nivel de la calle (de +96 m a +40 m) y cada lote queda a su cota. Árboles, luminarias, las texturas son representaciones, no parte del diseño. La disponibilidad y los precios los actualiza CEI Corporation.</p>
+<p class="note">Medidas, tipos, perímetro y niveles tomados del plano oficial (Planta de conjunto, fecha 27/10/2026, 17,793.27 m²). El terreno sigue las cotas de nivel de la calle (de +96 m a +40 m) y cada lote queda a su cota. Casas, árboles, luminarias y texturas son representaciones, no parte del diseño. La disponibilidad y los precios los actualiza CEI Corporation.</p>
 </div>
 
 <script src="vendor/three.min.js"></script>
@@ -353,6 +353,44 @@ function init(){
      for(let k=0;k<m&&n<700;k++){const t=k/m,x=a[0]+(b[0]-a[0])*t,y=a[1]+(b[1]-a[1])*t;o.rotation.set(0,0,0);o.scale.set(1,1,1);o.position.set(X(x),elev(y)-BASE+.7,Z(y));o.updateMatrix();post.setMatrixAt(n++,o.matrix)}}
    post.count=n;post.castShadow=true;scene.add(post);
    const lp=D.per.map(p=>new THREE.Vector3(X(p[0]),elev(p[1])-BASE+1.1,Z(p[1])));lp.push(lp[0].clone());scene.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(lp),new THREE.LineBasicMaterial({color:0xefe9d8})))}
+
+  // ---- casas ilustrativas (mismo diseño del render): 3 estilos, cochera, ventanas, bardas; villas con piscina en lotes grandes
+  {const HG=new THREE.Group(),M=(c,r,m)=>new THREE.MeshStandardMaterial({color:c,roughness:r==null?.9:r,metalness:m||0}),
+   glass=new THREE.MeshStandardMaterial({color:0x7da3bd,roughness:.18,metalness:.25,emissive:0x16222c}),trim=M(0xfafafa,.6),conc=M(0xbdbab2,.95),woodM=M(0x8b5a3c,.7),doorM=M(0x5a3b28,.6),garM=M(0xc9ccd0,.5,.3),
+   walls=[0xf3efe6,0xe8e2d4,0xdedbd4,0xf6f2e8,0xd3d6d8,0xeadfca],accs=[0x7a5a40,0x3b3f45,0x9b6b48,0x56685c,0xb07a4f],roofs=[0xa5553c,0x4a4e54,0x874a3a,0x666b72,0x9b6446],
+   FACE=n=>n<=15?'W':n<=27?'E':n<=39?'W':n<=42?'E':n<=45?'W':'E';
+   const bxx=(w,h,d,m,x,y,z,p,cast)=>{const e=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);e.position.set(x,y,z);e.castShadow=cast!==false;e.receiveShadow=true;p.add(e);return e};
+   const win=(w,h,x,y,z,ry,p)=>{const f=new THREE.Mesh(new THREE.PlaneGeometry(w+.16,h+.16),trim);f.position.set(x,y,z);f.rotation.y=ry;p.add(f);const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),glass);m.position.set(x+Math.sin(ry)*.012,y,z+Math.cos(ry)*.012);m.rotation.y=ry;p.add(m)};
+   LOTS.forEach(l=>{const lotD=l.w3,lotW=l.d3,big=lotD>30,sd=(l.n*37)%11;
+    const g=new THREE.Group();g.position.set(l.cx,l.ty,l.cz);g.rotation.y=FACE(l.n)==='W'?-Math.PI/2:Math.PI/2;
+    const hw=big?8.2:Math.min(lotW-1.8,5.6),hd=big?13:Math.min(lotD*.55,8.6),sf=Math.max(2.2,Math.min(4,lotD*.22)),zc=lotD/2-sf-hd/2,one=!big&&sd%7===3,H=one?3.2:6,style=sd%3;
+    const wall=M(walls[sd%6]),acc=M(accs[(sd*3)%5],.8),roof=M(roofs[(sd*5)%5],.75),h=new THREE.Group();h.position.set(0,0,zc);g.add(h);
+    if(style===0||one){bxx(hw,H,hd,wall,0,H/2,0,h);const sh=new THREE.Shape(),ov=.45,rise=hw*.32+.5;sh.moveTo(-hw/2-ov,0);sh.lineTo(hw/2+ov,0);sh.lineTo(0,rise);sh.closePath();
+      const ge=new THREE.ExtrudeGeometry(sh,{depth:hd+.9,bevelEnabled:false});ge.translate(0,0,-(hd+.9)/2);const r=new THREE.Mesh(ge,roof);r.position.y=H;r.castShadow=r.receiveShadow=true;h.add(r)}
+    else if(style===1){bxx(hw,3.1,hd,wall,0,1.55,0,h);bxx(hw+.5,.28,hd+.5,trim,0,3.24,0,h);bxx(hw-.2,2.9,hd*.78,wall,0,4.78,-hd*.08,h);bxx(hw*.55,2.8,.25,woodM,hw*.12,4.78,hd*.39-hd*.08+.13,h);bxx(hw+.8,.3,hd*.78+.6,trim,0,6.3,-hd*.08,h)}
+    else{bxx(hw,H,hd,wall,0,H/2,0,h);const rise=1.8+hw*.12,ge=new THREE.ConeGeometry(1,rise,4);ge.rotateY(Math.PI/4);const r=new THREE.Mesh(ge,roof);r.scale.set((hw/2+.6)/.7071,1,(hd/2+.6)/.7071);r.position.y=H+rise/2;r.castShadow=r.receiveShadow=true;h.add(r);bxx(hw+.5,.25,hd+.5,acc,0,H,0,h)}
+    const zf=hd/2+.02;
+    if(!big){win(hw*.34,1.3,hw*.22,one?1.7:H-1.7,zf,0,h);if(!one)win(hw*.34,1.3,-hw*.22,H-1.7,zf,0,h);
+      bxx(.95,2.1,.06,doorM,hw*.3,1.05,zf,h,false);bxx(Math.min(2.6,hw*.46),2.2,.06,garM,-hw*.22,1.1,zf,h,false);
+      win(hw*.3,1.2,0,H-1.7,-hd/2-.02,Math.PI,h);
+      bxx(Math.min(2.8,hw*.5),.05,sf+.4,conc,-hw*.22,.03,hd/2+sf/2-.1,h,false);bxx(1.2,.05,sf-.6,conc,hw*.3,.03,hd/2+sf/2-.1,h,false);
+      const fz=lotD/2-.12-zc,gc=-hw*.22,gw=3;bxx(Math.max(.1,gc-gw/2+lotW/2),1,.2,wall,(-lotW/2+gc-gw/2)/2,.5,fz,h);bxx(Math.max(.1,lotW/2-gc-gw/2),1,.2,wall,(lotW/2+gc+gw/2)/2,.5,fz,h)}
+    else{for(let i=0;i<3;i++){win(hw*.22,2.3,-hw*.3+i*hw*.3,1.7,zf,0,h);win(hw*.22,1.6,-hw*.3+i*hw*.3,H-1.8,zf,0,h)}
+      bxx(hw*.5,.25,hd*.4,acc,0,H+.4,hd*.3,h);const pz=-hd/2-7,pw=new THREE.Mesh(new THREE.PlaneGeometry(4.2,Math.min(9,Math.max(4,lotD/2-hd/2-3))),new THREE.MeshStandardMaterial({color:0x2aa6c9,roughness:.08,metalness:.2,emissive:0x0a3a4a}));pw.rotation.x=-Math.PI/2;pw.position.set(0,.12,pz);h.add(pw);bxx(5.4,.1,Math.min(9,Math.max(4,lotD/2-hd/2-3))+1.2,M(0xe5e1d6),0,.05,pz,h,false)}
+    HG.add(g)});
+   HG.visible=false;scene.add(HG);window.__HG=HG}
+
+  // ---- aceras de concreto en el frente de cada lote (junto al bordillo amarillo)
+  {const sm_=new THREE.MeshStandardMaterial({color:0xc9c6bd,roughness:.95}),jm=new THREE.MeshStandardMaterial({color:0x8d8a82,roughness:1}),SG=new THREE.Group(),
+   isRd=(x,y)=>inPoly(x,y,D.per)&&!isGreen(x,y)&&!lotAt(x,y),sw=1.5,tk=.09;
+   const strip=(w,d,x,y,z)=>{const e=new THREE.Mesh(new THREE.BoxGeometry(w,tk,d),sm_);e.position.set(x,y+tk/2,z);e.receiveShadow=true;SG.add(e);
+     const L=Math.max(w,d),n=Math.floor(L/1.5);for(let i=1;i<n;i++){const j=new THREE.Mesh(new THREE.BoxGeometry(w>d?.03:w,tk+.005,w>d?d:.03),jm);j.position.set(w>d?x-w/2+i*1.5:x,y+tk/2,w>d?z:z-d/2+i*1.5);SG.add(j)}};
+   LOTS.forEach(l=>{const x0=l.p[0][0]+.5,x1=l.p[1][0]-.5,y0=l.p[0][1]+.5,y1=l.p[2][1]-.5,ym=(y0+y1)/2,xm=(x0+x1)/2,cw=.9*K*0+.9,ty=l.ty;
+     if(isRd(x0-3,ym))strip(sw,l.d3,X(x0)+sw/2+cw,ty,l.cz);
+     if(isRd(x1+3,ym))strip(sw,l.d3,X(x1)-sw/2-cw,ty,l.cz);
+     if(isRd(xm,y0-3))strip(l.w3,sw,l.cx,ty,Z(y0)+sw/2+cw);
+     if(isRd(xm,y1+3))strip(l.w3,sw,l.cx,ty,Z(y1)-sw/2-cw)});
+   scene.add(SG);window.__SG=SG}
   // pilar de selección
   const beam=new THREE.Mesh(new THREE.CylinderGeometry(.5,.5,40,12,1,true),new THREE.MeshBasicMaterial({color:0xd6b25a,transparent:true,opacity:.55,side:THREE.DoubleSide,depthWrite:false}));beam.visible=false;scene.add(beam);
   T={scene,cam,ren,ctl,sun,hemi,sky,skyU,terrain,ridges,lotMeshes,sprites,beam,home,mode:'orbit',tour:false};
@@ -389,6 +427,7 @@ function paintLots(){if(!T)return;LOTS.forEach(l=>{const sel=l.n===st.sel,c=new 
   l.top.emissive=new THREE.Color(sel?0xd6b25a:0x000000).convertSRGBToLinear();l.top.emissiveIntensity=sel?.35:0;l.sp.visible=numsOn&&v;l.mesh.scale.y=1});
   const l=byN[st.sel];if(l){T.beam.visible=true;T.beam.position.set(l.cx,l.ty+20,l.cz)}else T.beam.visible=false}
 let numsOn=true;
+$('tCasas').onclick=e=>{const on=e.currentTarget.getAttribute('aria-pressed')!=='true';e.currentTarget.setAttribute('aria-pressed',on);if(window.__HG)window.__HG.visible=on};
 $('tNum').onclick=e=>{numsOn=!numsOn;e.currentTarget.setAttribute('aria-pressed',numsOn);paintLots()};
 // ---------- modos y cámara
 const walk={x:0,z:0,yaw:0,pitch:0,keys:{},jx:0,jz:0,vx:0,vz:0,bob:0,go:null};let saved=null,tourT=0,tourCurve=null,fly=null,tourBlend=1,tour0=null,lookS=null;
