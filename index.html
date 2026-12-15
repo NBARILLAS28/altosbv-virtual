@@ -256,6 +256,12 @@ function init(){
    const gS=grassTex.clone();gS.needsUpdate=true;gS.encoding=THREE.sRGBEncoding;
    const om=new THREE.Mesh(og,new THREE.MeshStandardMaterial({map:gS,color:0xf0f6d2,roughness:1}));om.receiveShadow=true;scene.add(om)}
   // montañas lejanas
+  // talud de tierra con franja de pasto arriba (corte real de terraza)
+  const soilTex=(()=>{const c=document.createElement('canvas');c.width=256;c.height=128;const x=c.getContext('2d');
+    const g=x.createLinearGradient(0,0,0,128);g.addColorStop(0,'#3f5f2a');g.addColorStop(.13,'#4f6a30');g.addColorStop(.16,'#7a5b3c');g.addColorStop(1,'#5a4128');x.fillStyle=g;x.fillRect(0,0,256,128);
+    for(let i=0;i<2600;i++){const v=(Math.random()-.5)*46,y=Math.random()*128;x.fillStyle='rgba('+(y<18?60+v:120+v)+','+(y<18?100+v:90+v)+','+(y<18?40:62+v*.6)+',.5)';x.fillRect(Math.random()*256,y,1+Math.random()*3,1+Math.random()*2)}
+    for(let i=0;i<260;i++){x.strokeStyle='rgba(50,70,30,.8)';x.beginPath();const px=Math.random()*256;x.moveTo(px,18);x.lineTo(px+(Math.random()-.5)*3,8+Math.random()*7);x.stroke()}
+    const t=new THREE.CanvasTexture(c);t.wrapS=THREE.RepeatWrapping;t.encoding=THREE.sRGBEncoding;t.anisotropy=4;return t})();
   const ridges=[];
   const ridge=(R,hBase,amp,so,base,haze)=>{const seg=256,bg=new THREE.BufferGeometry(),pp=[],ix=[];
     for(let i=0;i<=seg;i++){const a=i/seg*Math.PI*2,hh=hBase+amp*(.55*Math.sin(a*3+so)+.3*Math.sin(a*7+so*2.1)+.15*Math.sin(a*17+so*3.3)+.5);pp.push(Math.cos(a)*R,-70,Math.sin(a)*R,Math.cos(a)*R,hh,Math.sin(a)*R)}
@@ -268,9 +274,9 @@ function init(){
   const earth=new THREE.Color(0xb9a47c);
   LOTS.forEach(l=>{
     const x0=l.p[0][0]+.5,x1=l.p[1][0]-.5,y0=l.p[0][1]+.5,y1=l.p[2][1]-.5,w=(x1-x0)*K,d=(y1-y0)*K,H=3;
-    const gS2=grassTex.clone();gS2.needsUpdate=true;gS2.encoding=THREE.sRGBEncoding;gS2.repeat.set(Math.max(1,(w+d)/12),1.2);
+    const gS2=soilTex.clone();gS2.needsUpdate=true;gS2.repeat.set(Math.max(1,(w+d)/9),1);
     const gT=grassTex.clone();gT.needsUpdate=true;gT.encoding=THREE.sRGBEncoding;gT.repeat.set(Math.max(1,w/3.2),Math.max(1,d/3.2));
-    const top=new THREE.MeshStandardMaterial({map:gT,color:0xffffff,roughness:1,emissive:0x000000}),side=new THREE.MeshStandardMaterial({map:gS2,color:0xc3b98a,roughness:1});
+    const top=new THREE.MeshStandardMaterial({map:gT,color:0xffffff,roughness:1,emissive:0x000000}),side=new THREE.MeshStandardMaterial({map:gS2,color:0xffffff,roughness:1});
     const m=new THREE.Mesh(new THREE.BoxGeometry(w,H,d),[side,side,top,side,side,side]);
     m.position.set(X((x0+x1)/2),l.c-BASE-H/2+.25,Z((y0+y1)/2));m.castShadow=true;m.receiveShadow=true;m.userData.n=l.n;
     m.add(new THREE.LineSegments(new THREE.EdgesGeometry(m.geometry),edgeMat));
@@ -396,6 +402,9 @@ function init(){
   const beam=new THREE.Mesh(new THREE.CylinderGeometry(.5,.5,40,12,1,true),new THREE.MeshBasicMaterial({color:0xd6b25a,transparent:true,opacity:.55,side:THREE.DoubleSide,depthWrite:false}));beam.visible=false;scene.add(beam);
 
   ren.toneMappingExposure=.95;
+  // nubes suaves en el cielo
+  {const cc=document.createElement('canvas');cc.width=cc.height=128;const cx=cc.getContext('2d');const g=cx.createRadialGradient(64,64,4,64,64,64);g.addColorStop(0,'rgba(255,255,255,.9)');g.addColorStop(.5,'rgba(255,255,255,.4)');g.addColorStop(1,'rgba(255,255,255,0)');cx.fillStyle=g;cx.fillRect(0,0,128,128);
+   const ct=new THREE.CanvasTexture(cc);for(let i=0;i<26;i++){const a=Math.random()*Math.PI*2,r=1400+Math.random()*1500,h=450+Math.random()*350;for(let k=0;k<5;k++){const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:ct,transparent:true,opacity:.65,depthWrite:false,fog:false}));sp.position.set(Math.cos(a)*r+k*110,h+Math.random()*30,Math.sin(a)*r+Math.random()*70);sp.scale.set(420+Math.random()*260,200+Math.random()*90,1);sp.renderOrder=-5;scene.add(sp)}}}
   T={scene,cam,ren,ctl,sun,hemi,sky,skyU,terrain,ridges,lotMeshes,sprites,beam,home,mode:'orbit',tour:false};
   resize();setHora(11);paintLots();$('load').hidden=true;
   // selección por toque: un toque elige el lote y la cámara vuela; doble toque camina hasta ese punto
