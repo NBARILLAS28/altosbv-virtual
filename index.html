@@ -239,7 +239,8 @@ function init(){
     vec3 g1=pow(texture2D(grassMap,vW.xz/4.).rgb,vec3(2.2));
     vec3 g2=pow(texture2D(grassMap,vW.xz/.85).rgb,vec3(2.2));
     vec3 grass=(g1*.65+g2*.5)*mix(vec3(.95,1.,.75),vec3(1.05,.95,.6),macro*.7);
-    vec3 road=pv*(.66+.14*macro);
+    float agg=texture2D(grassMap,vW.xz/.5).g;
+    vec3 road=mix(pv*.34,vec3(.075,.08,.095),.55)*(.9+.22*macro)*(.85+.3*agg);
     vec3 col=diffuseColor.rgb;
     col=mix(col,grass,clamp(mk.g,0.,1.)*.92);
     col=mix(col,road,clamp(mk.r,0.,1.));
@@ -254,7 +255,7 @@ function init(){
   {const og=new THREE.PlaneGeometry(2600,2600,100,100);og.rotateX(-Math.PI/2);const op=og.attributes.position,ou=og.attributes.uv;
    for(let i=0;i<op.count;i++){op.setY(i,outY(op.getX(i),op.getZ(i)));ou.setXY(i,ou.getX(i)*433,ou.getY(i)*433)}og.computeVertexNormals();
    const gS=grassTex.clone();gS.needsUpdate=true;gS.encoding=THREE.sRGBEncoding;
-   const om=new THREE.Mesh(og,new THREE.MeshStandardMaterial({map:gS,color:0xf0f6d2,roughness:1}));om.receiveShadow=true;scene.add(om)}
+   const om=new THREE.Mesh(og,new THREE.MeshStandardMaterial({map:gS,color:0xe2ebb4,roughness:1}));om.receiveShadow=true;scene.add(om)}
   // montañas lejanas
   // talud de tierra con franja de pasto arriba (corte real de terraza)
   const soilTex=(()=>{const c=document.createElement('canvas');c.width=256;c.height=128;const x=c.getContext('2d');
@@ -402,6 +403,10 @@ function init(){
   const beam=new THREE.Mesh(new THREE.CylinderGeometry(.5,.5,40,12,1,true),new THREE.MeshBasicMaterial({color:0xd6b25a,transparent:true,opacity:.55,side:THREE.DoubleSide,depthWrite:false}));beam.visible=false;scene.add(beam);
 
   ren.toneMappingExposure=.95;
+  // sombra de contacto suave alrededor de cada lote (oclusión ambiental falsa)
+  {const c=document.createElement('canvas');c.width=c.height=128;const g=c.getContext('2d'),gr=g.createRadialGradient(64,64,0,64,64,64);gr.addColorStop(0,'rgba(0,0,0,0)');gr.addColorStop(.62,'rgba(0,0,0,0)');gr.addColorStop(.78,'rgba(0,0,0,.3)');gr.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=gr;g.fillRect(0,0,128,128);
+   const ao=new THREE.CanvasTexture(c),am=new THREE.MeshBasicMaterial({map:ao,transparent:true,depthWrite:false});
+   LOTS.forEach(l=>{const m=new THREE.Mesh(new THREE.PlaneGeometry(l.w3+5,l.d3+5),am);m.rotation.x=-Math.PI/2;m.position.set(l.cx,l.ty-.18,l.cz);m.renderOrder=1;scene.add(m)})}
   // nubes suaves en el cielo
   {const cc=document.createElement('canvas');cc.width=cc.height=128;const cx=cc.getContext('2d');const g=cx.createRadialGradient(64,64,4,64,64,64);g.addColorStop(0,'rgba(255,255,255,.9)');g.addColorStop(.5,'rgba(255,255,255,.4)');g.addColorStop(1,'rgba(255,255,255,0)');cx.fillStyle=g;cx.fillRect(0,0,128,128);
    const ct=new THREE.CanvasTexture(cc);for(let i=0;i<26;i++){const a=Math.random()*Math.PI*2,r=1400+Math.random()*1500,h=450+Math.random()*350;for(let k=0;k<5;k++){const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:ct,transparent:true,opacity:.65,depthWrite:false,fog:false}));sp.position.set(Math.cos(a)*r+k*110,h+Math.random()*30,Math.sin(a)*r+Math.random()*70);sp.scale.set(420+Math.random()*260,200+Math.random()*90,1);sp.renderOrder=-5;scene.add(sp)}}}
