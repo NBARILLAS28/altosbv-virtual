@@ -145,7 +145,7 @@ function elev(y){const n=PR.length,cl=v=>Math.max(-.12,Math.min(.12,v));if(y<=PR
   if(y>=PR[n-1][0]){const s=cl((PR[n-1][1]-PR[n-2][1])/(PR[n-1][0]-PR[n-2][0]));return PR[n-1][1]+s*(y-PR[n-1][0])}
   for(let i=1;i<n;i++)if(y<=PR[i][0]){const t=(y-PR[i-1][0])/(PR[i][0]-PR[i-1][0]);return PR[i-1][1]+t*(PR[i][1]-PR[i-1][1])}}
 const inPoly=(x,y,P)=>{let c=false;for(let i=0,j=P.length-1;i<P.length;j=i++){const a=P[i],b=P[j];if((a[1]>y)!==(b[1]>y)&&x<(b[0]-a[0])*(y-a[1])/(b[1]-a[1])+a[0])c=!c}return c};
-const isGreen=(x,y)=>y>590||(x<164&&y>410)||(x<123&&y<=410);
+const isGreen=(x,y)=>y>590||(x<150&&y>410)||(x<123&&y<=410);
 let seed=11;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
 function lotAt(xp,yp){for(const l of LOTS){const[a,,c]=[l.p[0],l.p[1],l.p[2]];if(xp>=a[0]&&xp<=l.p[1][0]&&yp>=a[1]&&yp<=c[1])return l}return null}
 function groundY(xm,zm){const xp=xm/K+CX,yp=zm/K+CY,l=lotAt(xp,yp);return (l?l.c:elev(yp))-BASE+(l?0.25:0)}
@@ -207,7 +207,7 @@ function init(){
   const MS=3,mk=document.createElement('canvas');mk.width=(TX1-TX0)*MS;mk.height=(TY1-TY0)*MS;const mg=mk.getContext('2d');
   const MP=(x,y)=>[(x-TX0)*MS,(y-TY0)*MS];
   const mpath=poly=>{mg.beginPath();poly.forEach((p,i)=>{const q=MP(p[0],p[1]);i?mg.lineTo(q[0],q[1]):mg.moveTo(q[0],q[1])});mg.closePath()};
-  const GREEN=[[40,590,380,840],[40,410,164,600],[40,150,123,415]];
+  const GREEN=[[40,590,380,840],[40,410,150,590],[40,150,123,415]];
   const grRects=()=>GREEN.forEach(r=>{const a=MP(r[0],r[1]),b=MP(r[2],r[3]);mg.fillRect(a[0],a[1],b[0]-a[0],b[1]-a[1])});
   mg.fillStyle='rgb(0,255,0)';mg.fillRect(0,0,mk.width,mk.height);
   mpath(D.per);mg.fillStyle='rgb(255,0,0)';mg.fill();
