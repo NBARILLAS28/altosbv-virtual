@@ -268,9 +268,9 @@ function init(){
   const earth=new THREE.Color(0xb9a47c);
   LOTS.forEach(l=>{
     const x0=l.p[0][0]+.5,x1=l.p[1][0]-.5,y0=l.p[0][1]+.5,y1=l.p[2][1]-.5,w=(x1-x0)*K,d=(y1-y0)*K,H=3;
-    const gS2=grassTex.clone();gS2.needsUpdate=true;gS2.encoding=THREE.sRGBEncoding;gS2.repeat.set(Math.max(1,(w+d)/6),.5);
+    const gS2=grassTex.clone();gS2.needsUpdate=true;gS2.encoding=THREE.sRGBEncoding;gS2.repeat.set(Math.max(1,(w+d)/12),1.2);
     const gT=grassTex.clone();gT.needsUpdate=true;gT.encoding=THREE.sRGBEncoding;gT.repeat.set(Math.max(1,w/3.2),Math.max(1,d/3.2));
-    const top=new THREE.MeshStandardMaterial({map:gT,color:0xffffff,roughness:1,emissive:0x000000}),side=new THREE.MeshStandardMaterial({map:gS2,color:0xa9bf86,roughness:1});
+    const top=new THREE.MeshStandardMaterial({map:gT,color:0xffffff,roughness:1,emissive:0x000000}),side=new THREE.MeshStandardMaterial({map:gS2,color:0xc3b98a,roughness:1});
     const m=new THREE.Mesh(new THREE.BoxGeometry(w,H,d),[side,side,top,side,side,side]);
     m.position.set(X((x0+x1)/2),l.c-BASE-H/2+.25,Z((y0+y1)/2));m.castShadow=true;m.receiveShadow=true;m.userData.n=l.n;
     m.add(new THREE.LineSegments(new THREE.EdgesGeometry(m.geometry),edgeMat));
@@ -308,14 +308,14 @@ function init(){
   const cypParts=[{g:trunkG(),m:MT(0,.15,0,.7,.3,.7),col:0x5a4331,flat:1}];
   for(let k=0;k<4;k++)cypParts.push({g:new THREE.ConeGeometry(.2*(1-k*.18),.46,8,1),m:MT(0,.12+k*.22+.23,0),col:[0x23482a,0x2b5430][k%2],j:.02});
   const broadParts=[{g:trunkG(),m:MT(0,.3,0,1.2,.62,1.2),col:0x6b5a48,flat:1}];
-  [[0,.78,0,.30,0x4a7a32],[.2,.7,.05,.22,0x5f8d3a],[-.2,.72,-.05,.24,0x3d6a2c],[.05,.96,.1,.2,0x6a9a40],[-.08,.62,.2,.2,0x44742f],[.1,.64,-.2,.2,0x56853a]].forEach(b=>broadParts.push({g:new THREE.IcosahedronGeometry(1,2),m:MT(b[0],b[1],b[2],b[3],b[3]*.85,b[3]),col:b[4],j:.07,sph:1}));
+  [[0,.78,0,.30,0x3a6628],[.2,.7,.05,.22,0x4a7a30],[-.2,.72,-.05,.24,0x2f5a22],[.05,.96,.1,.2,0x58883a],[-.08,.62,.2,.2,0x365f26],[.1,.64,-.2,.2,0x44732f]].forEach(b=>broadParts.push({g:new THREE.IcosahedronGeometry(1,2),m:MT(b[0],b[1],b[2],b[3],b[3]*.85,b[3]),col:b[4],j:.07,sph:1}));
   const shrubParts=[[0,.3,0,.35,0x3f6b2e],[.3,.22,.1,.25,0x4f7e34],[-.28,.22,-.05,.27,0x36612a]].map(b=>({g:new THREE.IcosahedronGeometry(1,2),m:MT(b[0],b[1],b[2],b[3],b[3]*.8,b[3]),col:b[4],j:.08,sph:1}));
   const kinds={pine:{g:bld(pineParts),n:640},cyp:{g:bld(cypParts),n:240},broad:{g:bld(broadParts),n:420},shrub:{g:bld(shrubParts),n:460}};
   const vmat=new THREE.MeshStandardMaterial({vertexColors:true,roughness:1});
   for(const k in kinds){const o_=kinds[k];o_.i=0;o_.mesh=new THREE.InstancedMesh(o_.g,vmat,o_.n);o_.mesh.castShadow=true;o_.mesh.receiveShadow=true;scene.add(o_.mesh)}
   const o=new THREE.Object3D();
   const plant=(kind,xm,zm,gy,h,w)=>{const q=kinds[kind];if(q.i>=q.n)return;o.position.set(xm,gy,zm);o.rotation.set(0,rnd()*6.28,0);o.scale.set(w,h,w);o.updateMatrix();q.mesh.setMatrixAt(q.i,o.matrix);
-    const s=.66+rnd()*.3;q.mesh.setColorAt(q.i,new THREE.Color(s*(.95+rnd()*.1),s,s*(.9+rnd()*.15)));q.i++};
+    const s=.6+rnd()*.35;q.mesh.setColorAt(q.i,new THREE.Color(s*(.9+rnd()*.2),s*(.95+rnd()*.1),s*(.8+rnd()*.25)));q.mesh.instanceColor.needsUpdate=true;q.i++};
   const pick=(xm,zm,gy)=>{const r=rnd();if(r<.4)plant('pine',xm,zm,gy,9+rnd()*9,(9+rnd()*9)*.46);else if(r<.55)plant('cyp',xm,zm,gy,8+rnd()*7,(8+rnd()*6)*.5);else if(r<.8)plant('broad',xm,zm,gy,6+rnd()*6,(6+rnd()*6)*.95);else plant('shrub',xm,zm,gy,1+rnd()*1.2,1+rnd()*1.4)};
   for(let tries=0;tries<9000;tries++){const x=100+rnd()*210,y=95+rnd()*700;if(!inPoly(x,y,D.per)||!isGreen(x,y)||(y<=410&&x>=123))continue;if(lotAt(x,y))continue;pick(X(x),Z(y),elev(y)-BASE)}
   for(let tries=0,c=0;tries<20000&&c<620;tries++){const xm=(rnd()*2-1)*430,zm=(rnd()*2-1)*470,xp=xm/K+CX,yp=zm/K+CY;if(inPoly(xp,yp,D.per))continue;pick(xm,zm,outY(xm,zm)+.5);c++}
